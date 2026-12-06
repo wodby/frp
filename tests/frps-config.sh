@@ -66,3 +66,22 @@ fi
 
 docker run --rm -e FRPS_AUTH_TOKEN=test-token -e FRPS_PLUGIN_ADDR=127.0.0.1:9000 -e FRPS_PLUGIN_PATH=/v1/plugin \
   "$image" frps verify -c /etc/frps.toml >/dev/null
+
+# Without certificate files FRPS generates its own certificate.
+config=$(render -e FRPS_AUTH_TOKEN=test-token)
+if grep -Fq 'certFile' <<<"$config" || grep -Fq 'keyFile' <<<"$config"; then
+  echo "unexpected certificate settings" >&2
+  exit 1
+fi
+
+config=$(render -e FRPS_AUTH_TOKEN=test-token -e FRPS_TLS_CERT_FILE=/tls/tls.crt -e FRPS_TLS_KEY_FILE=/tls/tls.key)
+grep -Fqx 'transport.tls.certFile = "/tls/tls.crt"' <<<"$config"
+grep -Fqx 'transport.tls.keyFile = "/tls/tls.key"' <<<"$config"
+
+# One of the two alone would silently fall back to a generated certificate.
+for only in FRPS_TLS_CERT_FILE FRPS_TLS_KEY_FILE; do
+  if docker run --rm -e FRPS_AUTH_TOKEN=test-token -e "$only=/tls/file" "$image" frps verify -c /etc/frps.toml >/dev/null 2>&1; then
+    echo "started with only $only" >&2
+    exit 1
+  fi
+done

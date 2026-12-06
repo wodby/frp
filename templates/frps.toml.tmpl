@@ -10,6 +10,11 @@ webServer.password = "{{ getenv "FRPS_WEB_SERVER_PASSWORD" }}"
 
 log.level = "{{ getenv "FRPS_LOG_LEVEL" "info" }}"
 transport.tls.force = {{ getenv "FRPS_TLS_FORCE" "false" }}
+{{- /* Without a certificate FRPS generates a new one at every start, which clients cannot verify. */}}
+{{- if and (getenv "FRPS_TLS_CERT_FILE") (getenv "FRPS_TLS_KEY_FILE") }}
+transport.tls.certFile = "{{ getenv "FRPS_TLS_CERT_FILE" }}"
+transport.tls.keyFile = "{{ getenv "FRPS_TLS_KEY_FILE" }}"
+{{- end }}
 
 {{- if getenv "FRPS_SUBDOMAIN_HOST" }}
 subDomainHost = "{{ getenv "FRPS_SUBDOMAIN_HOST" }}"

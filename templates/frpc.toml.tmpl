@@ -3,6 +3,22 @@ serverPort = {{ getenv "FRPC_SERVER_PORT" "8080" }}
 {{- if getenv "FRPC_TRANSPORT_PROXY_URL" }}
 transport.proxyURL = "{{ getenv "FRPC_TRANSPORT_PROXY_URL" }}"
 {{- end }}
+{{- /* FRPC verifies the server certificate only when it is given a CA file or told to use the system CAs. */}}
+{{- if getenv "FRPC_TLS_TRUSTED_CA_FILE" }}
+transport.tls.trustedCaFile = "{{ getenv "FRPC_TLS_TRUSTED_CA_FILE" }}"
+{{- end }}
+{{- if getenv "FRPC_TLS_USE_SYSTEM_CA" }}
+transport.tls.useSystemCa = {{ getenv "FRPC_TLS_USE_SYSTEM_CA" }}
+{{- end }}
+{{- if getenv "FRPC_TLS_SERVER_NAME" }}
+transport.tls.serverName = "{{ getenv "FRPC_TLS_SERVER_NAME" }}"
+{{- end }}
+{{- /* The admin API has no authentication here, so it listens on loopback unless told otherwise. frpc-ready reads it. */}}
+{{- if getenv "FRPC_WEB_SERVER_PORT" }}
+
+webServer.addr = "{{ getenv "FRPC_WEB_SERVER_ADDR" "127.0.0.1" }}"
+webServer.port = {{ getenv "FRPC_WEB_SERVER_PORT" }}
+{{- end }}
 
 auth.method = "{{ getenv "FRPC_AUTH_METHOD" "token" }}"
 {{- if getenv "FRPC_AUTH_ADDITIONAL_SCOPES" }}

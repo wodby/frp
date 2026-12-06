@@ -30,7 +30,7 @@ RUN set -ex;  \
     rm -rf /tmp/*   
 
 COPY --from=kube-token-proxy /kube-token-proxy /usr/local/bin/
-COPY docker-entrypoint.sh /usr/local/bin/
+COPY docker-entrypoint.sh frpc-ready /usr/local/bin/
 COPY templates /etc/gotpl
 
 ENTRYPOINT ["docker-entrypoint.sh"]

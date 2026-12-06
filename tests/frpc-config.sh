@@ -82,3 +82,41 @@ if docker run --rm --entrypoint kube-token-proxy "$image" 2>/dev/null; then
   echo "kube-token-proxy started without a prefix" >&2
   exit 1
 fi
+
+# Server certificate verification is off unless a trust source is configured.
+config=$(render)
+if grep -Fq 'transport.tls' <<<"$config" || grep -Fq 'webServer' <<<"$config"; then
+  echo "default mode unexpectedly rendered TLS or admin settings" >&2
+  exit 1
+fi
+
+config=$(render \
+  -e FRPC_TLS_TRUSTED_CA_FILE=/tls/ca.crt \
+  -e FRPC_TLS_USE_SYSTEM_CA=true \
+  -e FRPC_TLS_SERVER_NAME=frps.example.com \
+  -e FRPC_WEB_SERVER_PORT=7400)
+grep -Fqx 'transport.tls.trustedCaFile = "/tls/ca.crt"' <<<"$config"
+grep -Fqx 'transport.tls.useSystemCa = true' <<<"$config"
+grep -Fqx 'transport.tls.serverName = "frps.example.com"' <<<"$config"
+grep -Fqx 'webServer.addr = "127.0.0.1"' <<<"$config"
+grep -Fqx 'webServer.port = 7400' <<<"$config"
+
+docker run --rm \
+  -e FRPC_SERVER_ADDR=127.0.0.1 \
+  -e FRPC_SERVER_PORT=7000 \
+  -e FRPC_AUTH_METHOD=token \
+  -e FRPC_AUTH_TOKEN=test-token \
+  -e FRPC_NAME=test \
+  -e FRPC_LOCAL_PORT=8001 \
+  -e FRPC_CUSTOM_DOMAIN=test.example.com \
+  -e FRPC_TLS_USE_SYSTEM_CA=true \
+  -e FRPC_TLS_SERVER_NAME=frps.example.com \
+  -e FRPC_WEB_SERVER_PORT=7400 \
+  "$image" frpc verify -c /etc/frpc.toml >/dev/null
+
+# The readiness check ships in the image and fails when FRPC is not running.
+docker run --rm --entrypoint sh "$image" -c 'command -v frpc-ready' >/dev/null
+if docker run --rm -e FRPC_WEB_SERVER_PORT=7400 --entrypoint frpc-ready "$image" 2>/dev/null; then
+  echo "frpc-ready succeeded without a running client" >&2
+  exit 1
+fi
