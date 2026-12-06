@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+# Readiness check for FRPC. Succeeds only when the server has accepted every
+# configured proxy. A client that cannot reach or verify the server, or whose
+# proxy the server refused, keeps running and retrying, so the process being
+# alive says nothing about the tunnel. Needs FRPC_WEB_SERVER_PORT.
+
+set -euo pipefail
+
+port="${FRPC_WEB_SERVER_PORT:?FRPC_WEB_SERVER_PORT is required}"
+
+status=$(curl -fsS -m "${FRPC_READY_TIMEOUT:-3}" "http://127.0.0.1:${port}/api/status")
+
+total=$(grep -o '"status":"[^"]*"' <<<"$status" | wc -l || true)
+running=$(grep -o '"status":"running"' <<<"$status" | wc -l || true)
+
+if (( total == 0 || total != running )); then
+  echo "frpc is not ready: ${running} of ${total} proxies running" >&2
+  exit 1
+fi
