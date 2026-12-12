@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  FRP_VERSION: 0.72.0
+  FRP_VERSION: '0.72.1'
 
 jobs:
   frp-build:

@@ -1,6 +1,6 @@
 -include env_make
 
-FRP_VERSION ?= 0.72.0
+FRP_VERSION ?= 0.72.1
 
 REPO = wodby/frp
 NAME = frp
